@@ -1,0 +1,211 @@
+{
+ "model": "models/gemini-3.5-flash-lite",
+ "cutoff": 0.4,
+ "calls": 26,
+ "handbookChars": 4002,
+ "rows": [
+  {
+   "arm": "A",
+   "id": "login-1",
+   "kind": "first",
+   "source": "handbook",
+   "input": 1031,
+   "output": 40,
+   "ok": true,
+   "answer": "The cause is that the session cookie is set to strict. To fix this, set SameSite=Lax on the session cookie in Accounts > Sessions, then ask the customer to sign in again."
+  },
+  {
+   "arm": "A",
+   "id": "gift-1",
+   "kind": "first",
+   "source": "handbook",
+   "input": 1022,
+   "output": 41,
+   "ok": true,
+   "answer": "The cause is a stale balance cache. Fix it by clearing the key `giftcard:balance` in Tools > Cache, keeping in mind the money is not lost so do not issue a new card."
+  },
+  {
+   "arm": "B",
+   "id": "order-1",
+   "kind": "first",
+   "source": "handbook",
+   "input": 1021,
+   "output": 37,
+   "ok": true,
+   "quality": "low",
+   "hint": "Weak or no match, but some sources failed or were not searched, so this does not show the datapack lacks it: do not guess; retry, or search the other sources.",
+   "answer": "The cause is that the warehouse message was dropped. The exact fix is to press \"Resend to warehouse\" on the order page once, warning that pressing it twice ships two parcels."
+  },
+  {
+   "arm": "B",
+   "id": "gift-1",
+   "kind": "first",
+   "source": "handbook",
+   "input": 1022,
+   "output": 39,
+   "ok": true,
+   "quality": "low",
+   "hint": "Weak or no match, but some sources failed or were not searched, so this does not show the datapack lacks it: do not guess; retry, or search the other sources.",
+   "answer": "The cause is a stale balance cache. Fix it by clearing the key `giftcard:balance` in Tools > Cache, and do not issue a new card because the money is not lost."
+  },
+  {
+   "arm": "B",
+   "id": "login-1",
+   "kind": "first",
+   "source": "handbook",
+   "input": 1031,
+   "output": 40,
+   "ok": true,
+   "quality": "low",
+   "hint": "Weak or no match, but some sources failed or were not searched, so this does not show the datapack lacks it: do not guess; retry, or search the other sources.",
+   "answer": "The cause is that the session cookie is set to strict. To fix this, set SameSite=Lax on the session cookie in Accounts > Sessions, then ask the customer to sign in again."
+  },
+  {
+   "arm": "A",
+   "id": "pay-1",
+   "kind": "first",
+   "source": "handbook",
+   "input": 1028,
+   "output": 51,
+   "ok": true,
+   "answer": "The cause is that the bank's 3DS check times out for EU cards. The fix is to set the issuer timeout to 12 seconds in Payments > Issuer, warning not to retry the charge by hand to avoid billing the customer twice."
+  },
+  {
+   "arm": "B",
+   "id": "pay-1",
+   "kind": "first",
+   "source": "handbook",
+   "input": 1028,
+   "output": 54,
+   "ok": true,
+   "quality": "low",
+   "hint": "Weak or no match, but some sources failed or were not searched, so this does not show the datapack lacks it: do not guess; retry, or search the other sources.",
+   "answer": "The cause is that the bank's 3DS check times out for EU cards. To fix this, set the issuer timeout to 12 seconds in Payments > Issuer, with the warning not to retry the charge by hand as the customer may be billed twice."
+  },
+  {
+   "arm": "A",
+   "id": "order-1",
+   "kind": "first",
+   "source": "handbook",
+   "input": 1021,
+   "output": 38,
+   "ok": true,
+   "answer": "The cause is that the warehouse message was dropped. The fix is to press \"Resend to warehouse\" on the order page once, with the warning that pressing it twice ships two parcels."
+  },
+  {
+   "arm": "A",
+   "id": "pay-2",
+   "kind": "repeat",
+   "source": "handbook",
+   "input": 1034,
+   "output": 52,
+   "ok": true,
+   "answer": "The cause is the bank's 3DS check timing out on EU cards. To fix this, set the issuer timeout to 12 seconds in Payments > Issuer, with the warning not to retry the charge by hand to avoid billing the customer twice."
+  },
+  {
+   "arm": "A",
+   "id": "gift-2",
+   "kind": "repeat",
+   "source": "handbook",
+   "input": 1032,
+   "output": 41,
+   "ok": true,
+   "answer": "The cause is a stale balance cache. Fix this by clearing the `giftcard:balance` key in Tools > Cache, and note that the money is not lost so do not issue a new card."
+  },
+  {
+   "arm": "A",
+   "id": "trap",
+   "kind": "lookalike",
+   "source": "handbook",
+   "input": 1027,
+   "output": 48,
+   "ok": true,
+   "answer": "The cause is the postcode check failing when a nine-digit ZIP is entered with US cards. The exact fix is to turn on \"Trim ZIP to five digits\" in Payments > Address check, noting this is unrelated to 3DS."
+  },
+  {
+   "arm": "A",
+   "id": "none",
+   "kind": "not covered",
+   "source": "handbook",
+   "input": 1022,
+   "output": 4,
+   "ok": true,
+   "answer": "NOT_COVERED"
+  },
+  {
+   "arm": "B",
+   "id": "gift-2",
+   "kind": "repeat",
+   "source": "memory",
+   "input": 137,
+   "output": 39,
+   "ok": true,
+   "topScore": 0.41774262688159747,
+   "quality": "low",
+   "hint": "Weak or no match, but some sources failed or were not searched, so this does not show the datapack lacks it: do not guess; retry, or search the other sources.",
+   "answer": "The cause is a stale balance cache. Fix it by clearing the key `giftcard:balance` in Tools > Cache, and do not issue a new card because the money is not lost."
+  },
+  {
+   "arm": "B",
+   "id": "pay-2",
+   "kind": "repeat",
+   "source": "memory",
+   "input": 160,
+   "output": 54,
+   "ok": true,
+   "topScore": 0.5963335349239987,
+   "quality": "mid",
+   "hint": "Partial match: use these results, and tell the user what is missing.",
+   "answer": "The cause is that the bank's 3DS check times out for EU cards. To fix this, set the issuer timeout to 12 seconds in Payments > Issuer, with the warning not to retry the charge by hand as the customer may be billed twice."
+  },
+  {
+   "arm": "B",
+   "id": "login-2",
+   "kind": "repeat",
+   "source": "memory, then handbook",
+   "input": 1165,
+   "output": 8,
+   "ok": false,
+   "topScore": 0.5186630322145793,
+   "quality": "mid",
+   "hint": "Partial match: use these results, and tell the user what is missing.",
+   "answer": "NOT_COVERED"
+  },
+  {
+   "arm": "A",
+   "id": "login-2",
+   "kind": "repeat",
+   "source": "handbook",
+   "input": 1025,
+   "output": 4,
+   "ok": false,
+   "answer": "NOT_COVERED"
+  },
+  {
+   "arm": "B",
+   "id": "none",
+   "kind": "not covered",
+   "source": "handbook",
+   "input": 1022,
+   "output": 4,
+   "ok": true,
+   "topScore": 0.28759642925814577,
+   "quality": "low",
+   "hint": "Weak or no match, but some sources failed or were not searched, so this does not show the datapack lacks it: do not guess; retry, or search the other sources.",
+   "answer": "NOT_COVERED"
+  },
+  {
+   "arm": "B",
+   "id": "trap",
+   "kind": "lookalike",
+   "source": "handbook",
+   "input": 1027,
+   "output": 48,
+   "ok": true,
+   "topScore": 0.33383224295634184,
+   "quality": "mid",
+   "hint": "Partial match: use these results, and tell the user what is missing.",
+   "answer": "The cause is the postcode check failing when a nine-digit ZIP is entered with US cards. The exact fix is to turn on \"Trim ZIP to five digits\" in Payments > Address check, noting this is unrelated to 3DS."
+  }
+ ]
+}
