@@ -3,6 +3,8 @@
 Five friends save together and take turns collecting the pot (ajo, or esusu). Each has a personal AI agent that knows
 their private situation. When someone needs an earlier turn, the agents arrange a fair swap **without telling the circle why**.
 
+**[Watch the demo video](https://youtu.be/8V4t6v_hPHU)** (3 minutes 22 seconds)
+
 Built for ContextCon: Remember Everything, theme 05 (The Planner That Remembers). Made-up people and money. Not financial advice.
 
 ## Run it
