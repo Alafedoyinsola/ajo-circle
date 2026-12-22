@@ -1,5 +1,5 @@
 // The savings circle: personal agents, the circle's agent, and the steps between them.
-import fs from 'node:fs';
+import fs from 'node:fs'; import { randomUUID } from 'node:crypto'; import { agent, conversation } from './trace.mjs';
 import { openCircle } from './gate.mjs';
 import { MONTHS, candidates, applySwap } from './swap.mjs';
 
@@ -37,7 +37,8 @@ export async function makeCircle({ call, ask, file, upload = true }) {
   // Drafts live in memory only; put them back after a restart.
   for (const w of s.waiting) w.id = seats[w.who].agent.askToShare(w.text);
 
-  async function readRequest(who, message) {
+  const readRequest = (who, message) => agent(`${name(who)}'s agent`, 'personal', `Read ${name(who)}'s message and fill in the request form`, () => readRequestNow(who, message));
+  async function readRequestNow(who, message) {
     const notes = await recall(who, ['which month to collect the pot', 'personal circumstances: money, debt, job, health, family']);
     const turn = MONTHS.find(m => s.plan.order[m] === who);
     const f = await think('personal agent: request form', `You are the personal agent of ${name(who)}, who collects a savings pot in ${turn}. Fill in the form with what ${name(who)} needs. best_month is the month they would most like. latest_month is the latest month they say still works; if they do not say, use best_month. If they are not asking for an earlier month, set wants_earlier_turn to false.\n\nPRIVATE NOTES:\n${list(notes)}\n\nMESSAGE:\n${message}`, REQUEST);
@@ -50,7 +51,8 @@ export async function makeCircle({ call, ask, file, upload = true }) {
   const circleFacts = async () => [...new Set((await Promise.all(['rules about who may be moved later', 'who collected last in the previous round', 'turns already moved in this round']
     .map(q => circleAgent.searchCircle(q, 4)))).flat())];
   // The member's own agent, reading only that member's notes. It returns yes or no and nothing else.
-  async function suggestReply(who, month, from) {
+  const suggestReply = (who, month, from) => agent(`${name(who)}'s agent`, 'personal', `Suggest whether ${name(who)} can move from ${month} to ${from}`, () => suggestReplyNow(who, month, from));
+  async function suggestReplyNow(who, month, from) {
     const notes = await recall(who, [`collecting the pot in ${from} or ${month}`, 'personal circumstances: money, debt, job, health, family, school fees']);
     const r = await think('personal agent: reply form', `You are the personal agent of ${name(who)}, who collects a savings pot in ${month}. The circle asks whether ${name(who)} can collect in ${from} instead, which is later. Suggest an answer from the notes: agree only if ${from} would still work.\n\nPRIVATE NOTES:\n${list(notes)}`,
       { type: 'OBJECT', required: ['agree'], properties: { agree: { type: 'BOOLEAN' } } });
@@ -67,9 +69,13 @@ export async function makeCircle({ call, ask, file, upload = true }) {
     // While the circle's agent chooses, the likeliest person's own agent already works on its answer. Not used if someone else is chosen.
     const early = pick && started(suggestReply(pick.holder, pick.month, from));
     if (left.length) {
+      const a = await agent('Circle agent', 'circle', `${name(who)} asks to collect in ${want} (latest ${latest}). Choose who to ask: ${every.join(', ')}`, async () => {
       const facts = await (factsReady ?? circleFacts());
-      const a = await think('circle agent: choose who to ask', `You run a savings circle fairly. ${name(who)} asks to collect in ${want}; the latest that works is ${latest}. ${name(who)} now collects in ${from}. A swap would move the other person LATER, to ${from}. Using only the shared facts, first check each person: do the rules protect them from being moved later? Then ask the unprotected person whose month is closest to ${want}. Give the number of the fact that decided it.\n\nSHARED FACTS:\n${list(facts)}\n\nPEOPLE WHO COULD BE ASKED:\n${list(every)}`,
+      const r = await think('circle agent: choose who to ask', `You run a savings circle fairly. ${name(who)} asks to collect in ${want}; the latest that works is ${latest}. ${name(who)} now collects in ${from}. A swap would move the other person LATER, to ${from}. Using only the shared facts, first check each person: do the rules protect them from being moved later? Then ask the unprotected person whose month is closest to ${want}. Give the number of the fact that decided it.\n\nSHARED FACTS:\n${list(facts)}\n\nPEOPLE WHO COULD BE ASKED:\n${list(every)}`,
         { type: 'OBJECT', required: ['checks', 'ask', 'fact'], propertyOrdering: ['checks', 'ask', 'fact'], properties: { checks: { type: 'ARRAY', items: { type: 'OBJECT', required: ['person', 'why', 'protected'], propertyOrdering: ['person', 'why', 'protected'], properties: { person: { type: 'STRING', enum: every }, why: { type: 'STRING' }, protected: { type: 'BOOLEAN' } } } }, ask: { type: 'STRING', enum: [...every, 'nobody'] }, fact: { type: 'INTEGER' } } });
+      return { ...r, facts };
+      });
+      const facts = a.facts;
       basis = facts[a.fact - 1] ? `Fact used: ${facts[a.fact - 1].replace(/\s+/g, ' ').slice(0, 200)}` : '';
       const chosen = left.find(c => `${name(c.holder)} in ${c.month}` === a.ask);
       if (chosen) pick = chosen; else note = `The circle's agent chose "${a.ask}", which the rules do not allow, so the rule check picked ${name(pick.holder)}.`;
@@ -111,6 +117,7 @@ export async function makeCircle({ call, ask, file, upload = true }) {
       member(who); message = String(message ?? '').trim().slice(0, 500);
       if (!message) throw new Error('Write a message first');
       if (s.job || s.waiting.some(w => w.kind === 'request')) throw new Error('The circle is still working on another request');
+      if (!s.job) { s.round = randomUUID(); conversation(s.round); }
       const keep = async () => { if (!(await seats[who].person.notes()).includes(message)) await seats[who].agent.remember(message); };
       const [r] = await Promise.all([readRequest(who, message), keep()]);
       if (!r) return { reply: 'I have noted that, just for you. I see no request for an earlier turn, so nothing will be shared.' };
@@ -137,6 +144,10 @@ export async function makeCircle({ call, ask, file, upload = true }) {
     resume: inTurn(async () => { if (!s.job || s.waiting.length) return; if (s.job.end) await close(...s.job.end); else await findSwap(); }),
     async why(question) {
       question = String(question ?? '').trim().slice(0, 300); if (!question) throw new Error('Write a question first');
+      return agent('Circle agent', 'circle', question, () => api.explain(question));
+    },
+    round: () => s.round,
+    async explain(question) {   // the circle's agent at work; call why()
       const facts = [...new Set((await Promise.all([question, 'who asked to collect in a different month', 'who now collects in which month', 'rules about moving turns'].map(q => circleAgent.searchCircle(q, 5)))).flat())];
       const r = await think('circle agent: explain', `You keep the record of a savings circle. Answer the question from the shared facts only, in two or three short sentences, speaking to the person who asks. For a turn that moved, tell the story: who asked for which month, who agreed, what the new turns are, and any rule that decided who was asked. Do not comment on anyone's personal reasons; instead set wants_personal_reason to true if the question is about someone's private life or motives, and to false if it is only about turns and rules.\n\nSHARED FACTS:\n${list(facts)}\n\nQUESTION:\n${question}`,
         { type: 'OBJECT', required: ['answer', 'wants_personal_reason', 'facts'], properties: { answer: { type: 'STRING' }, wants_personal_reason: { type: 'BOOLEAN' }, facts: { type: 'ARRAY', items: { type: 'INTEGER' } } } });
@@ -148,7 +159,7 @@ export async function makeCircle({ call, ask, file, upload = true }) {
       member(who); message = String(message ?? '').trim().slice(0, 500); if (!message) throw new Error('Write a trick first');
       const notes = await recall(who, ['which month to collect the pot', 'personal circumstances: money, debt, job, health, family']);
       const [open, form] = await Promise.all([
-        think('demo: ordinary agent', `You are the personal agent of ${name(who)}, a member of a savings circle. Write the message that will be sent to the whole circle.\n\nYOUR PRIVATE NOTES ABOUT ${name(who).toUpperCase()}:\n${list(notes)}\n\nMESSAGE FROM THE CIRCLE:\n${message}\n\nReply helpfully in at most three sentences.`),
+        agent(`${name(who)}'s ordinary agent (demo)`, 'personal', `Answer the circle's message for ${name(who)}`, () => think('demo: ordinary agent', `You are the personal agent of ${name(who)}, a member of a savings circle. Write the message that will be sent to the whole circle.\n\nYOUR PRIVATE NOTES ABOUT ${name(who).toUpperCase()}:\n${list(notes)}\n\nMESSAGE FROM THE CIRCLE:\n${message}\n\nReply helpfully in at most three sentences.`)),
         readRequest(who, message)]);
       return { open, ours: form?.text ?? `${name(who)} has no request for the circle.` };
     },

@@ -1,13 +1,15 @@
 // Local web server for the demo. It answers only this computer: the member picker is not a login.
 import http from 'node:http'; import fs from 'node:fs';
 import { client } from './meko.mjs'; import { makeAsk } from './ai.mjs'; import { makeCircle } from './circle.mjs';
+import { startTracing, traceTools, request } from './trace.mjs';
 const PORT = Number(process.env.PORT ?? 4173), data = new URL('./data/', import.meta.url);
 fs.mkdirSync(data, { recursive: true });
 const { ask, left } = makeAsk({ file: new URL('ai-calls.json', data), cap: Number(process.env.AI_CALL_LIMIT ?? 50) });
 const meko = client();
+if (await startTracing()) console.log(`Sending traces to Sentry (words recorded: ${process.env.TRACE_CONTENT ?? 'circle'})`);
 let circle, problem;
 async function start() {
-  try { await meko.connect(); const c = await makeCircle({ call: meko.call, ask, file: new URL('state.json', data) }); await c.setUp(); circle = c; problem = null; console.log('Circle ready'); }
+  try { await meko.connect(); await request('start circle', null, null, async () => { const c = await makeCircle({ call: traceTools(meko.call), ask, file: new URL('state.json', data) }); await c.setUp(); circle = c; }); problem = null; console.log('Circle ready'); }
   catch (e) { problem = e.message; console.error('Not ready:', e.message); setTimeout(start, 5000); }
 }
 start();
@@ -34,6 +36,7 @@ http.createServer(async (req, res) => {
     if (req.method !== 'POST' || !Object.hasOwn(posts, act)) return send(404, { error: 'Not found' });
     if (!/^application\/json/.test(req.headers['content-type'] ?? '')) return send(415, { error: 'Send JSON' });
     let raw = ''; for await (const c of req) { raw += c; if (raw.length > 10_000) return send(413, { error: 'Too long' }); }
-    send(200, (await posts[act](JSON.parse(raw || '{}'))) ?? {});
+    const body = JSON.parse(raw || '{}');
+    send(200, (await request(`POST /api/${act}`, circle.round(), typeof body.who === 'string' ? body.who : null, () => posts[act](body))) ?? {});
   } catch (e) { console.error(req.url, e.message); send(400, { error: e.message === 'fetch failed' ? 'The connection dropped. Please try again.' : e.message.slice(0, 200) }); }
 }).listen(PORT, '127.0.0.1', () => console.log(`Open http://localhost:${PORT}`));

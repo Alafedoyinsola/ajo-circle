@@ -1,0 +1,8 @@
+{
+  "name": "ajo-circle",
+  "private": true,
+  "type": "module",
+  "description": "Savings circle agents that arrange fair swaps without telling the circle why.",
+  "scripts": { "start": "node --env-file=.env app/server.mjs", "test": "node --test app/test/*.test.mjs" },
+  "optionalDependencies": { "@sentry/node": "11.29.0" }
+}
