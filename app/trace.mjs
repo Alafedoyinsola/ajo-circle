@@ -7,7 +7,7 @@
 //   TRACE_CONTENT=none              no words at all.
 // SENTRY_COPY=<file> also writes every envelope sent to Sentry into that file, so it can be checked for secrets.
 import { AsyncLocalStorage } from 'node:async_hooks';
-import fs from 'node:fs';
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
 const here = new AsyncLocalStorage();   // which agent is working right now: { name, kind: 'personal' | 'circle' }
 let S = null, mode = 'circle';
@@ -17,7 +17,9 @@ export async function startTracing() {
   if (!dsn) return false;
   S = await import('@sentry/node');
   mode = process.env.TRACE_CONTENT ?? 'circle';
-  const copy = process.env.SENTRY_COPY;
+  // A relative path is read from the project folder, wherever the app was started from.
+  const copy = process.env.SENTRY_COPY && path.resolve(fileURLToPath(new URL('../', import.meta.url)), process.env.SENTRY_COPY);
+  if (copy) fs.mkdirSync(path.dirname(copy), { recursive: true });
   S.init({
     dsn, tracesSampleRate: 1, sendDefaultPii: false, environment: process.env.SENTRY_ENVIRONMENT ?? 'demo',
     integrations: integrations => integrations.filter(i => !['Console', 'Http'].includes(i.name)),
@@ -33,7 +35,8 @@ export const setMode = m => { mode = m; };   // for tests
 export const flush = () => S?.flush(5000);
 const words = () => mode === 'all' || (mode === 'circle' && here.getStore()?.kind === 'circle');
 const msg = (role, content) => JSON.stringify([{ role, parts: [{ type: 'text', content: String(content) }] }]);
-const failed = (span, e) => { span.setStatus({ code: 2, message: e.name === 'AbortError' ? 'cancelled' : 'internal_error' }); span.setAttribute('error.type', e.name === 'AbortError' ? 'cancelled' : e.constructor.name); };
+// The reason a call failed, kept short so Sentry can group by it: http_429, http_503, cancelled (another call won first), or the error's class.
+const failed = (span, e) => { span.setStatus({ code: 2, message: 'internal_error' }); span.setAttribute('error.type', e.name === 'AbortError' ? 'cancelled' : e.status ? `http_${e.status}` : e.constructor.name); };
 
 // One HTTP request from the app's page. Its agent and tool spans hang under it in one trace.
 export function request(name, conversation, user, fn) {

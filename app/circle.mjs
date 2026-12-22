@@ -27,7 +27,9 @@ export async function makeCircle({ call, ask, file, upload = true }) {
   const say = text => { s.log.unshift({ at: new Date().toISOString(), text }); s.log.length = Math.min(s.log.length, 40); };
   const quiet = p => p.catch(e => console.error('Meko record skipped:', e.message));
   // Only the token counts of a personal agent's call go to the circle's log, never its content.
-  const think = async (label, prompt, schema) => { const r = await ask(prompt, schema); quiet(book.tokens(label, r.model, r.usage)); return r.value; };
+  // The circle's choice checks every member against the rules and usually takes 6 to 8 seconds; short forms take under 3.
+  const PATIENCE = { 'circle agent: choose who to ask': 12_000 };
+  const think = async (label, prompt, schema) => { const r = await ask(prompt, schema, { waitForBackup: PATIENCE[label] }); quiet(book.tokens(label, r.model, r.usage)); return r.value; };
   const share = async text => { await book.record(text); s.shared.push(text); };
   const settle = async text => { for (let i = 0; i < 6; i++) { if ((await circleAgent.searchCircle(text, 10)).includes(text)) return; await new Promise(r => setTimeout(r, 1500)); } };
 
