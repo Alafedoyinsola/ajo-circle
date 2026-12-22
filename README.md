@@ -56,9 +56,27 @@ That is one small model, one run, and tricks we wrote ourselves. See `FINDINGS.m
 - Private notes are sent to Gemini and stored in Meko.
 - A request can still hint at its cause: asking for an earlier turn suggests someone needs money.
 
+## Sentry Agent Tracing (optional)
+
+Every agent run, Gemini call and Meko MCP tool call can be traced in Sentry. See `app/trace.mjs`.
+
+1. Run `npm install` once.
+2. In `.env`, set `SENTRY_DSN` to your Sentry project's DSN.
+3. Start the app as usual.
+
+`TRACE_CONTENT` decides which words may go into a trace:
+- `circle` (the default): words only from the circle's agent, which sees nothing but shared facts. Personal agents send timings, token counts and tool names only.
+- `all`: every prompt and tool result. This copies members' private notes into Sentry. Use it only to see the problem.
+- `none`: no words at all.
+
+`SENTRY_COPY` keeps a local copy of everything sent to Sentry. Then:
+- `node research/trace-audit.mjs app/data/sent-to-sentry.jsonl` searches the copy for any member's private note.
+- `node research/trace-calls.mjs app/data/sent-to-sentry.jsonl` lists every model call: its time, which agent made it, and whether it answered, was refused or was cancelled.
+- `node research/trace-run.mjs reset swap why bola trick` drives the running app through a full demo, using about 10 to 16 AI calls.
+
 ## Tests
 
-- `node --test app/test/*.test.mjs`: the rules, approvals, recovery and privacy, offline and free
+- `node --test app/test/*.test.mjs`: the rules, approvals, recovery, privacy and tracing, offline and free
 - `node --env-file=.env research/gate-test.mjs`: 11 privacy checks against live Meko
 - `node --env-file=.env app/test/live-audit.mjs`: searches the live shared data for private notes
 - `node --env-file=.env research/timing.mjs`: times one full swap (stop the app first; uses 3 or more AI calls)
